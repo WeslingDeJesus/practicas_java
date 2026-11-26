@@ -1,0 +1,139 @@
+/* =========================================================
+   Tema claro y minimalista: superficies planas, bordes finos,
+   azul de la marca solo como acento. Se carga al final.
+   ========================================================= */
+body { background: var(--fondo); }
+.contenido { animation: none; }
+
+/* Menú lateral claro */
+.sidebar { border-right: 1px solid var(--borde); color: var(--sidebar-texto); padding: 18px 16px; gap: 24px; }
+.layout:not(.menu-fijo) .sidebar:hover,
+.layout:not(.menu-fijo) .sidebar:has(:focus-visible) { box-shadow: 8px 0 24px rgb(16 24 40 / 0.06); }
+.marca { color: var(--texto); font-weight: 600; font-size: 14px; }
+.marca small { color: var(--suave); font-weight: 400; }
+.marca-logo { background: none; box-shadow: none; padding: 0; overflow: hidden; border-radius: 10px; }
+.marca-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sidebar nav a, .sidebar-toggle { font-weight: 500; }
+.sidebar nav a:hover, .sidebar-toggle:hover { color: var(--texto); }
+.sidebar nav a:hover .nav-icono, .sidebar-toggle:hover .nav-icono { background: var(--superficie-2); transform: none; }
+.sidebar nav a.activo { color: var(--p1); font-weight: 600; }
+.sidebar nav a.activo .nav-icono { background: var(--degradado-suave); color: var(--p1); box-shadow: none; }
+.sidebar nav a:focus-visible .nav-icono, .sidebar-toggle:focus-visible .nav-icono { box-shadow: var(--anillo); }
+.nav-icono { border-radius: 10px; }
+.sidebar-pie { border-top: 1px solid var(--borde); padding-top: 10px; }
+.usuario-chip { color: var(--texto); }
+.usuario-chip small { color: var(--suave); }
+.avatar-menu { background: var(--superficie-2); color: var(--texto); border: 1px solid var(--borde); }
+.nav-contador { box-shadow: 0 0 0 2px var(--superficie); background: var(--marca-rojo); }
+
+/* Encabezados sobrios */
+.cabecera { margin-bottom: 22px; }
+.cabecera h1 {
+  background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--texto);
+  font-size: 24px; font-weight: 700; letter-spacing: -0.02em;
+}
+.panel h3 { font-size: 15px; font-weight: 600; }
+
+/* Botones planos */
+.btn { border-radius: 8px; padding: 9px 16px; font-weight: 500; }
+.btn-chico { padding: 6px 11px; border-radius: 7px; }
+.btn:hover, .btn:active { transform: none; }
+.btn-primario { background: var(--p1); box-shadow: none; }
+.btn-primario:hover { background: var(--p1-oscuro); box-shadow: none; }
+.btn-primario:focus-visible { box-shadow: var(--anillo); }
+.btn-secundario { box-shadow: none; }
+.btn-secundario:hover { background: var(--superficie-2); box-shadow: none; }
+.btn-peligro:hover { box-shadow: none; filter: brightness(0.94); }
+.btn-enlace { background-image: none; }
+.btn-enlace:hover { text-decoration: underline; text-underline-offset: 3px; }
+.btn-icono { border-radius: 8px; }
+.btn-icono:hover { transform: none; }
+
+/* Tarjetas e indicadores */
+.tarjeta { box-shadow: none; }
+.stat:hover, .depto-tarjeta:hover { transform: none; box-shadow: var(--sombra-hover); }
+.stat { padding: 18px 20px; gap: 14px; }
+.stat-icono { width: 40px; height: 40px; border-radius: 10px; background: var(--superficie-2); color: var(--suave); border: 1px solid var(--borde); }
+.stat:hover .stat-icono { background: var(--superficie-2); color: var(--p1); }
+.stat-valor { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.stat-destacado { border-color: rgb(var(--p1-rgb) / 0.3); background: var(--info-suave); }
+.stat-destacado .stat-icono { background: var(--superficie); color: var(--p1); }
+
+/* Pestañas y filtros */
+.segmentado, .buscador, .navegador-fecha, .barra-filtros > select, .barra-filtros > .segmentado { box-shadow: none; }
+.segmentado { border-radius: 10px; padding: 4px; }
+.segmentado button { border-radius: 7px; padding: 7px 13px; font-weight: 500; }
+.segmentado button.activo { background: var(--degradado-suave); color: var(--p1); font-weight: 600; box-shadow: none; }
+.buscador { border-radius: 10px; }
+.buscador input { padding: 12px 0; font-size: 14px; }
+.campo input, .campo select, .campo textarea, .barra-filtros select, .navegador-fecha input, .fila-feriado input {
+  border-radius: 8px; background: var(--superficie); padding: 9px 12px;
+}
+.chip-accion { color: var(--texto); }
+.chip-accion:hover { border-color: var(--p1); color: var(--p1); }
+.interruptor input:checked + .interruptor-pista { background: var(--p1); }
+
+/* Tablas */
+.tabla th { background: var(--superficie-2); padding: 11px 18px; }
+.tabla td { padding: 12px 18px; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; font-size: 12px; background: var(--superficie-2); color: var(--suave); border: 1px solid var(--borde); }
+.avatar-chico { width: 30px; height: 30px; }
+.tabla tbody tr:hover .avatar { background: var(--degradado-suave); color: var(--p1); transform: none; }
+.badge { font-weight: 500; }
+
+/* Gráficos: un solo color, el mes actual resaltado */
+.columna-barra { background: rgb(var(--p1-rgb) / 0.22); opacity: 1; border-radius: 4px 4px 0 0; }
+.columna:hover .columna-barra, .columna:focus-visible .columna-barra { background: rgb(var(--p1-rgb) / 0.4); }
+.columna:nth-child(6) .columna-barra, .columna:nth-child(6):hover .columna-barra { background: var(--p1); }
+.barras-barra, .medidor-barra, .participacion span { background: var(--p1); }
+.barras-pista, .medidor-pista, .participacion { height: 6px; background: #eef0f3; }
+.medidor-pista { border: 0; }
+
+/* Modales, estados vacíos y líneas de tiempo */
+.modal-fondo { background: rgb(16 24 40 / 0.35); backdrop-filter: blur(2px); }
+.modal { border-radius: 14px; }
+.estado-icono, .accion-icono, .nivel-numero { background: var(--superficie-2); color: var(--p1); border: 1px solid var(--borde); }
+.accion-icono { color: var(--suave); }
+.linea-tiempo > li:not(:last-child)::before { background: var(--borde); }
+.form-seccion { color: var(--suave); }
+.calculo-monto strong { color: var(--texto); }
+.lista-periodos button.activo { background: var(--info-suave); border-color: rgb(var(--p1-rgb) / 0.25); }
+.toast { border-radius: 10px; }
+
+/* Login */
+.login-fondo { background: var(--fondo); }
+.login-tarjeta { padding: 28px; }
+.login-tarjeta h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+.login-logo-img { width: 72px; height: 72px; border-radius: 14px; display: block; margin-bottom: 4px; }
+
+/* Reporte impreso con el logo */
+.hoja-reporte { --tinta: #0f6b63; }
+.hr-logo-img { width: 58px; height: 58px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+
+/* El menú se desplaza si no cabe, pero sin barra visible que tape iconos y contadores */
+.sidebar nav { scrollbar-width: none; padding: 4px 0; min-height: 0; }
+.sidebar nav::-webkit-scrollbar { display: none; }
+.nav-contador { top: 0; right: -2px; }
+
+/* Ventanas bajas: menú más compacto para que quepa completo */
+@media (max-height: 860px) and (min-width: 761px) {
+  .sidebar { gap: 14px; padding-top: 14px; padding-bottom: 12px; }
+  .sidebar nav { gap: 2px; }
+  .sidebar nav a, .sidebar-toggle { height: 40px; }
+  .nav-icono { width: 40px; height: 40px; margin-left: 2px; }
+  .marca-logo { width: 40px; height: 40px; margin-left: 2px; }
+  .usuario-chip { height: 42px; margin-bottom: 2px; }
+  .sidebar-pie { padding-top: 6px; }
+}
+@media (max-height: 700px) and (min-width: 761px) {
+  .sidebar nav a, .sidebar-toggle { height: 36px; }
+  .nav-icono { width: 36px; height: 36px; margin-left: 4px; }
+  .usuario-chip, .sidebar-toggle.solo-escritorio { display: none; }
+}
+
+@media (max-width: 760px) {
+  .sidebar, .sidebar:hover, .sidebar:has(:focus-visible), .menu-fijo .sidebar, .menu-fijo .sidebar:hover {
+    border-right: 0; border-top: 1px solid var(--borde); box-shadow: none;
+  }
+  .sidebar-pie { border-top: 0; padding-top: 0; }
+}
