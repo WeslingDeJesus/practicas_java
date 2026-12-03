@@ -1,2 +1,5 @@
 # Claves de API y configuración local de Docker Compose (ver .env.ejemplo)
 .env
+
+# Videos renderizados (pesados): se regeneran desde su guion .json
+docs/video/*.mp4
