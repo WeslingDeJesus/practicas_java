@@ -1,0 +1,25 @@
+# Proxy LiteLLM (lo usa docker-compose.gemini.yml): recibe las peticiones del asistente en el formato de la API de
+# Anthropic, que es el que habla su SDK, y las traduce a la API de Gemini.
+# El asistente pide el modelo "gemini/<nombre>" (GEMINI_MODELO en .env) y aquí se envía tal cual a Google.
+
+model_list:
+  - model_name: gemini/*
+    litellm_params:
+      model: gemini/*
+      api_key: os.environ/GEMINI_API_KEY
+
+litellm_settings:
+  # Descarta en silencio los parámetros propios de Claude que Gemini no entiende (por ejemplo, el esfuerzo)
+  drop_params: true
+
+router_settings:
+  # Sin reintentos aquí: el SDK del asistente ya reintenta con espera. Reintentar en los dos lados multiplica las
+  # llamadas (hasta 9 por ronda) y agota enseguida el límite por minuto del nivel gratuito de Gemini.
+  num_retries: 0
+  # Tras varios fallos LiteLLM "enfría" el destino y responde 429 él mismo durante un rato. Con un único destino
+  # (gemini/*) no hay a dónde desviar: solo bloquearía todos los modelos de Gemini por el fallo de uno.
+  disable_cooldowns: true
+
+general_settings:
+  # Clave para usar el proxy (LiteLLM no arranca sin ella). El asistente la envía como su "API key"
+  master_key: os.environ/LITELLM_MASTER_KEY

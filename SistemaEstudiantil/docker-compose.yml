@@ -1,0 +1,133 @@
+# SIGE en Linux con Docker (no hace falta instalar JDK, Node ni MySQL).
+#
+#   docker compose up -d --build     inicia todo (la primera vez compila y descarga dependencias: unos minutos)
+#   docker compose logs -f           registros de todos los servicios (o: docker compose logs -f servicio-auth)
+#   docker compose down              detiene todo (los datos de MySQL se conservan)
+#   docker compose down -v           detiene y borra los datos: al volver a iniciar se cargan los datos de ejemplo
+#
+# Portal: http://localhost:5174 · API Gateway: http://localhost:9000/api
+#
+# Los servicios Java y el frontend usan la red del host para verse por localhost, igual que en una sola PC
+# con WAMP: así no cambia ninguna configuración del proyecto.
+
+name: sige
+
+x-servicio: &servicio
+  network_mode: host
+  restart: unless-stopped
+  depends_on:
+    mysql:
+      condition: service_healthy
+  environment:
+    # Opcional: se pasa solo si está definida en la terminal que ejecuta "docker compose up"
+    - SIGE_JWT_SECRETO
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      # Igual que WAMP: usuario root sin contraseña. Por eso solo escucha en 127.0.0.1
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-datos:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  servicio-auth:
+    <<: *servicio
+    build: { context: ./backend, args: { MODULO: servicio-auth } }
+    image: sige/servicio-auth
+
+  servicio-academico:
+    <<: *servicio
+    build: { context: ./backend, args: { MODULO: servicio-academico } }
+    image: sige/servicio-academico
+
+  servicio-campus:
+    <<: *servicio
+    build: { context: ./backend, args: { MODULO: servicio-campus } }
+    image: sige/servicio-campus
+
+  servicio-comunicaciones:
+    <<: *servicio
+    build: { context: ./backend, args: { MODULO: servicio-comunicaciones } }
+    image: sige/servicio-comunicaciones
+
+  servicio-asistente:
+    <<: *servicio
+    build: { context: ./backend, args: { MODULO: servicio-asistente } }
+    image: sige/servicio-asistente
+    environment:
+      # Por defecto usa el modelo local de Ollama (servicio "ollama" de abajo), que entiende la API de Anthropic.
+      # Para usar Claude: ANTHROPIC_BASE_URL= ANTHROPIC_API_KEY=sk-ant-... SIGE_IA_MODELO=claude-opus-5-5 docker compose up -d
+      - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL-http://localhost:11434}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-ollama}
+      - SIGE_IA_MODELO=${SIGE_IA_MODELO:-qwen3:4b-instruct}
+      # En CPU una ronda con resultados largos puede pasar de 2 minutos
+      - SIGE_IA_TIMEOUT_SEGUNDOS=${SIGE_IA_TIMEOUT_SEGUNDOS:-300}
+      - SIGE_JWT_SECRETO
+
+  # Modelo de lenguaje local (CPU). Solo escucha en 127.0.0.1:11434
+  ollama:
+    image: ollama/ollama
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 127.0.0.1:11434
+      # Cabe el prompt del asistente (~2300 tokens de indicaciones y herramientas) más resultados e historial.
+      # No se usa flash attention ni caché KV q8_0: en esta CPU leían el prompt un 40 % más lento.
+      OLLAMA_CONTEXT_LENGTH: 12288
+      OLLAMA_NUM_PARALLEL: 1
+      # Libera la RAM del modelo tras 30 minutos sin preguntas (la siguiente tarda unos segundos más en cargarlo)
+      OLLAMA_KEEP_ALIVE: 30m
+    volumes:
+      - ollama-modelos:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  # Descarga el modelo la primera vez (las siguientes solo comprueba que esté) y termina
+  ollama-modelo:
+    image: ollama/ollama
+    network_mode: host
+    environment:
+      OLLAMA_HOST: 127.0.0.1:11434
+      MODELO: ${SIGE_IA_MODELO:-qwen3:4b-instruct}
+    entrypoint: ["sh", "-c", "case \"$$MODELO\" in claude-*) exit 0 ;; esac; ollama pull \"$$MODELO\""]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  api-gateway:
+    <<: *servicio
+    build: { context: ./backend, args: { MODULO: api-gateway } }
+    image: sige/api-gateway
+
+  frontend:
+    image: node:22-alpine
+    network_mode: host
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+      # node_modules vive en un volumen de Docker, no en la carpeta del proyecto
+      - frontend-modulos:/app/node_modules
+    # Reinstala las dependencias solo cuando cambia package-lock.json.
+    # Puerto 5174 porque el 5173 suele estar ocupado por otro proyecto.
+    command: >
+      sh -c "cmp -s package-lock.json node_modules/.lock-instalado
+      || (npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock-instalado);
+      exec npm run dev -- --port 5174 --strictPort"
+
+volumes:
+  mysql-datos:
+  frontend-modulos:
+  ollama-modelos:

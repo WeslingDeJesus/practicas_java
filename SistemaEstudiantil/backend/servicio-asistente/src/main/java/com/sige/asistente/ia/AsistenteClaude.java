@@ -57,6 +57,7 @@ public class AsistenteClaude {
     private final long maxTokens;
     private final int maxRondas;
     private final boolean fallbacks;
+    private final boolean cachePrompt;
     private final String institucion;
     private final String siglas;
     private final Map<Rol, String> sistema = new EnumMap<>(Rol.class);
@@ -70,6 +71,8 @@ public class AsistenteClaude {
             @Value("${sige.ia.max-tokens:8000}") long maxTokens,
             @Value("${sige.ia.max-rondas:8}") int maxRondas,
             @Value("${sige.ia.fallbacks:true}") boolean fallbacks,
+            @Value("${sige.ia.timeout-segundos:120}") long timeoutSegundos,
+            @Value("${sige.ia.cache-prompt:true}") boolean cachePrompt,
             @Value("${sige.institucion.nombre}") String institucion,
             @Value("${sige.institucion.siglas}") String siglas) {
         this.herramientas = herramientas;
@@ -79,13 +82,14 @@ public class AsistenteClaude {
         this.maxTokens = maxTokens;
         this.maxRondas = maxRondas;
         this.fallbacks = fallbacks;
+        this.cachePrompt = cachePrompt;
         this.institucion = institucion;
         this.siglas = siglas;
         if (apiKey == null || apiKey.isBlank()) {
             this.cliente = null;
         } else {
             AnthropicOkHttpClient.Builder constructor = AnthropicOkHttpClient.builder().apiKey(apiKey)
-                    .timeout(Duration.ofSeconds(120)).maxRetries(2);
+                    .timeout(Duration.ofSeconds(timeoutSegundos)).maxRetries(2);
             if (baseUrl != null && !baseUrl.isBlank()) {
                 constructor.baseUrl(baseUrl); // proxy o gateway corporativo hacia la API
             }
@@ -109,14 +113,16 @@ public class AsistenteClaude {
      * Lanza com.anthropic.errors.AnthropicException si la API falla (el servicio pasa entonces al modo básico).
      */
     public Respuesta responder(UsuarioActual usuario, List<Map<String, Object>> historial, String pregunta) {
+        // Indicaciones estables por rol, con caché de prompt (herramientas + sistema se reutilizan entre usuarios)
+        TextBlockParam.Builder indicaciones = TextBlockParam.builder()
+                .text(sistema.computeIfAbsent(usuario.rol(), this::indicaciones));
+        if (cachePrompt) {
+            indicaciones.cacheControl(CacheControlEphemeral.builder().build());
+        }
         MessageCreateParams.Builder solicitud = MessageCreateParams.builder()
                 .model(modelo)
                 .maxTokens(maxTokens)
-                // Indicaciones estables por rol, con caché de prompt (herramientas + sistema se reutilizan entre usuarios)
-                .systemOfTextBlockParams(List.of(TextBlockParam.builder()
-                        .text(sistema.computeIfAbsent(usuario.rol(), this::indicaciones))
-                        .cacheControl(CacheControlEphemeral.builder().build())
-                        .build()))
+                .systemOfTextBlockParams(List.of(indicaciones.build()))
                 .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.of(esfuerzo)).build());
         definiciones.computeIfAbsent(usuario.rol(), this::definicionesPara).forEach(solicitud::addTool);
         if (fallbacks) {

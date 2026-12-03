@@ -63,6 +63,47 @@ Al arrancar, cada microservicio crea su base (`sige_auth`, `sige_academico`, `si
 Para detener todo: **`detener.cmd`** (o `.\detener.ps1`) y cierra la ventana del frontend.
 Opciones: `.\iniciar.ps1 -Compilar` recompila; `.\iniciar.ps1 -SinFrontend` solo arranca el backend.
 
+### En Linux con Docker
+
+Solo hace falta Docker (no JDK, Node ni MySQL). Desde la carpeta `SistemaEstudiantil`:
+
+```bash
+docker compose up -d --build   # la primera vez compila y descarga dependencias (unos minutos)
+docker compose logs -f         # registros (o: docker compose logs -f servicio-auth)
+docker compose down            # detiene todo; con -v borra además los datos y se recargan los de ejemplo
+```
+
+Abre **http://localhost:5174** (puerto 5174 porque el 5173 suele estar ocupado). MySQL 8.4 corre en un contenedor
+(`127.0.0.1:3306`, root sin contraseña, como WAMP) y los servicios usan la red del host, así que la configuración
+es la misma. Tras cambiar código del backend, vuelve a ejecutar `docker compose up -d --build`; el frontend recarga solo.
+
+**Asistente con modelo local**: por defecto usa [Ollama](https://ollama.com) en un contenedor (`127.0.0.1:11434`)
+con `qwen3:4b-instruct`, que se descarga solo la primera vez (2.5 GB). Funciona en CPU, sin tarjeta gráfica:
+la primera pregunta tarda un par de minutos (carga el modelo) y las siguientes unos 30-70 s. Mientras está cargado
+ocupa unos 4.5 GB de RAM y se libera tras 30 minutos sin preguntas. Para probar otro modelo de Ollama, elige uno
+con soporte de herramientas (*tools*) y, en CPU, sin razonamiento (*thinking*), que lo haría mucho más lento:
+
+```bash
+SIGE_IA_MODELO=<modelo> docker compose up -d    # se descarga solo; un modelo más grande es más preciso y más lento
+```
+
+**Asistente con Gemini** (vía el proxy [LiteLLM](https://github.com/BerriAI/litellm), que traduce el formato de la
+API de Anthropic al de Gemini, sin cambiar el código):
+
+1. Crea una API key en https://aistudio.google.com/apikey (cuenta personal de Google; tiene nivel gratuito).
+2. `cp .env.ejemplo .env`, pega la clave en `GEMINI_API_KEY` y genera la clave interna `LITELLM_MASTER_KEY`.
+   `.env` está en `.gitignore`: nunca subas tus claves a git.
+3. `docker compose up -d`. Por defecto usa `gemini-flash-lite-latest`; cámbialo con `GEMINI_MODELO` en `.env`.
+   En el nivel gratuito el límite es por minuto y por modelo (5 peticiones/minuto en el Flash normal) y cada
+   pregunta gasta 2 o 3; si se supera, el asistente responde en modo básico hasta que se recupera.
+
+Para volver al modelo local, comenta la línea `COMPOSE_FILE` de `.env` y ejecuta `docker compose up -d --remove-orphans`.
+Ten en cuenta que el asistente envía al modelo datos del estudiante (notas, horario); en el nivel gratuito de Gemini,
+Google puede usar ese contenido para mejorar sus productos.
+
+Para usar Claude en lugar del modelo local:
+`ANTHROPIC_BASE_URL= ANTHROPIC_API_KEY=sk-ant-... SIGE_IA_MODELO=claude-opus-5-5 docker compose up -d`.
+
 <details>
 <summary>Arranque manual (sin el script)</summary>
 

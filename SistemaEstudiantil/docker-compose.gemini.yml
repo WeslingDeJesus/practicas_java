@@ -1,0 +1,34 @@
+# Asistente con Gemini a través de LiteLLM. Se añade a docker-compose.yml con la línea COMPOSE_FILE del archivo
+# .env (ver .env.ejemplo), o a mano:  docker compose -f docker-compose.yml -f docker-compose.gemini.yml up -d
+
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Falta GEMINI_API_KEY en el archivo .env (ver .env.ejemplo)}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Falta LITELLM_MASTER_KEY en el archivo .env (ver .env.ejemplo)}
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    # Solo escucha en 127.0.0.1: nadie más en la red puede usar tu clave a través del proxy
+    command: ["--config", "/app/config.yaml", "--host", "127.0.0.1", "--port", "4000"]
+
+  # Con Gemini no hace falta el modelo local: Ollama no se inicia (el modelo descargado se conserva en su volumen)
+  ollama:
+    profiles: [ollama]
+  ollama-modelo:
+    profiles: [ollama]
+
+  servicio-asistente:
+    environment:
+      - ANTHROPIC_BASE_URL=http://localhost:4000
+      # El asistente se identifica ante LiteLLM con su clave maestra (tu clave de Gemini solo la conoce LiteLLM)
+      - ANTHROPIC_API_KEY=${LITELLM_MASTER_KEY}
+      - SIGE_IA_MODELO=gemini/${GEMINI_MODELO:-gemini-flash-lite-latest}
+      # El campo "fallbacks" es propio de la API de Claude y LiteLLM usa ese nombre para otra cosa
+      - SIGE_IA_FALLBACKS=false
+      # LiteLLM traduce el cache_control de Claude a la caché explícita de Gemini, que en el nivel gratuito tiene
+      # límite 0 (error 429). Gemini ya aplica por su cuenta una caché implícita
+      - SIGE_IA_CACHE_PROMPT=false
+      - SIGE_IA_TIMEOUT_SEGUNDOS=120
